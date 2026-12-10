@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use ShapeGrid in your research, please cite our paper."
+title: "ShapeGrid"
+type: software
+authors:
+  - family-names: Lal
+    given-names: Akshay
+license: MIT
+repository-code: "https://github.com/akshayklal/shapegrid"
+
+preferred-citation:
+  type: conference-paper
+  title: "ShapeGrid: A Color-Encoded Grid for Quantifying Scatter Plot Similarity"
+  authors:
+    - family-names: Lal
+      given-names: Akshay
+    - family-names: Wu
+      given-names: Eugene
+  editors:
+    - family-names: Elshealhy
+      given-names: Mai
+    - family-names: Furmanova
+      given-names: Katarina
+    - family-names: Garrison
+      given-names: Laura
+    - family-names: Médoc
+      given-names: Nicolas
+  collection-title: "EuroVis 2026 - Posters and Demos"
+  year: 2026
+  publisher:
+    name: "The Eurographics Association"
+  isbn: "978-3-03868-305-6"
+  doi: "10.2312/evpd.20261019"
