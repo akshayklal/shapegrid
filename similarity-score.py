@@ -13,7 +13,7 @@ import pandas as pd
 
 import shapegrid
 
-DATA_DIR = Path(__file__).resolve().parent / 'data'
+DATA_DIR = Path(__file__).resolve().parent / 'data' / 'similarity'
 X_COL, Y_COL = 'x', 'y'
 GRAPH_WIDTH = GRAPH_HEIGHT = 6  # Nominal plot dimensions, in inches
 MARKER_DIAMETER = 2 * 24 * 12 * math.tan(math.radians(1 / 60) / 2) * 72

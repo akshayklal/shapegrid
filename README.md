@@ -48,17 +48,17 @@ Install the required dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Demo
+## Similarity Score Demo
 
 Run the interactive scatter plot comparison application:
 
 ```bash
-python demo.py
+python similarity-score.py
 ```
 
 The application displays two scatter plots, their corresponding color-encoded ShapeGrids, and their similarity scores. Use the Previous and Next buttons to navigate through predefined comparisons.
 
-The example datasets are included in the `data/` directory.
+The example datasets are included in the `data/similarity/` directory.
 
 ## Publication
 
