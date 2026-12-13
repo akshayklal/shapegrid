@@ -2,10 +2,20 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import to_rgb
 from pathlib import Path
 
 
 GRID_SIZE_FACTOR = 2
+DIFFERENCE_COLOR = ("red", 0.5)
+
+GRID_COLORS = [
+    ('low', '#A7C7E7', 0.7, 'Low density'),
+    ('mid', '#6495ED', 0.7, 'Medium density'),
+    ('high', '#0047AB', 0.7, 'High density'),
+    ('inner', '#008B8B', 0.5, 'Inner space'),
+    ('outer', 'gray', 0.5, 'Outer space'),
+]
 
 
 def grid_dimensions(ax, marker_size, grid_size_factor=GRID_SIZE_FACTOR):
@@ -330,17 +340,35 @@ def shapegrid_similarity(reference_data, comparison_data, ax, x_col, y_col, mark
 
 
 def shape_grid_image(grid, direction):
-    """Color grid cells by density and inner/outer status for the chosen scan direction."""
-    colors = {
-        "outer": np.array([0.70, 0.70, 0.70]),
-        "inner": np.array([0.00, 0.55, 0.55]),
-        "low": np.array([0.65, 0.78, 0.91]),
-        "mid": np.array([0.39, 0.58, 0.93]),
-        "high": np.array([0.00, 0.28, 0.67]),
-    }
+    """Return an RGB grid image with palette opacity composited over white."""
     image = np.empty((*grid["occupied"].shape, 3))
-    image[:] = colors["outer"]
-    image[grid[f"{direction}_inner"]] = colors["inner"]
-    for level in ("low", "mid", "high"):
-        image[grid[level]] = colors[level]
+    for category, color, alpha, _ in GRID_COLORS:
+        key = f"{direction}_{category}" if category in ("inner", "outer") else category
+        image[grid[key]] = alpha * np.asarray(to_rgb(color)) + (1 - alpha)
     return image.transpose(1, 0, 2)
+
+
+def shape_grid_difference_mask(first, second, direction):
+    """Return a Boolean (num_x, num_y) mask of structural mismatches.
+
+    Grids must share axis limits, cell boundaries and dimensions. Occupied
+    cells match regardless of density, consistently with S_global. Use the
+    direction returned by compare_shape_grids for the same comparison.
+    """
+    if direction not in ("vertical", "horizontal"):
+        raise ValueError("direction must be 'vertical' or 'horizontal'")
+    if first["occupied"].shape != second["occupied"].shape:
+        raise ValueError("ShapeGrids must have identical dimensions")
+    return first["occupied"] ^ second["occupied"]
+
+def shape_grid_difference_image(first, second, direction):
+    """Return an RGB (num_y, num_x, 3) image of similarities and differences.
+
+    Matching cells retain reference colors, including reference density.
+    Structural mismatches are red, composited over white as in the poster.
+    """
+    differences = shape_grid_difference_mask(first, second, direction)
+    image = shape_grid_image(first, direction)
+    color, alpha = DIFFERENCE_COLOR
+    image[differences.T] = alpha * np.asarray(to_rgb(color)) + (1 - alpha)
+    return image

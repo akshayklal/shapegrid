@@ -18,3 +18,7 @@ dist/
 
 # Generated output
 output/
+
+# Large datasets
+/data/progressive/**/*.csv
+/data/progressive/**/*.zip
