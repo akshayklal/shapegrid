@@ -1,0 +1,29 @@
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "shapegrid"
+version = "0.1.0"
+description = "A color-encoded grid for quantifying scatterplot similarity aligned with human perception"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    { name = "Akshay Lal" }
+]
+dependencies = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "certifi"
+]
+
+[project.urls]
+Homepage = "https://github.com/akshayklal/shapegrid"
+Repository = "https://github.com/akshayklal/shapegrid"
+Issues = "https://github.com/akshayklal/shapegrid/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["shapegrid"]

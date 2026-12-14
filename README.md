@@ -63,8 +63,13 @@ DOI = {10.2312/evpd.20261019}
 
 ## Installation and Usage
 
-Clone the repository and install the required dependencies:
+ShapeGrid requires Python 3.10 or later and can be installed from PyPI:
 
+```bash
+pip install shapegrid
+```
+
+To run the interactive demonstrations, clone the repository and install the required dependencies:
 ```bash
 git clone https://github.com/akshayklal/shapegrid.git
 cd shapegrid
