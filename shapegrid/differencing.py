@@ -1,5 +1,8 @@
 """Interactive scatterplot differencing using ShapeGrid.
 
+The bottom row shows all occupancy differences on the left and substantial
+density differences on the right. Scores use the original grids.
+
 Run from the project root: python -m shapegrid.differencing [synthetic|aml]
 """
 import argparse
@@ -76,7 +79,7 @@ def draw_scatter(ax, data, title, x_limits, y_limits, dataset):
                **({'linewidths': 0} if dataset == 'aml' else {}))
     ax.set(xlim=x_limits, ylim=y_limits, xlabel='CD45-ECD-6' if dataset == 'aml' else 'X',
            ylabel='CD34-PC5' if dataset == 'aml' else 'Y', title=title)
-    ax.title.set_fontsize(16)
+    ax.title.set_fontsize(13)
     ax.xaxis.label.set_fontsize(14)
     ax.yaxis.label.set_fontsize(14)
     if dataset == 'aml':
@@ -86,17 +89,21 @@ def draw_scatter(ax, data, title, x_limits, y_limits, dataset):
         ax.grid(True)
 
 
-def draw_difference(ax, first, second, direction, dataset):
+def draw_difference(ax, first, second, direction, dataset, *, density_aware=False):
     ax.clear()
     ax.set_box_aspect(1)
     nx, ny = first['occupied'].shape
-    image = shapegrid.shape_grid_difference_image(first, second, direction)
+    title = ('(d) Density-aware differences' if density_aware
+             else '(c) Occupancy-based differences')
+    image = shapegrid.shape_grid_difference_image(
+        first, second, direction, density_aware=density_aware
+    )
     if dataset == 'aml':
         ax.imshow(image, origin='lower', extent=(*AML_LIMITS, *AML_LIMITS),
                   interpolation='nearest', aspect='auto')
-        ax.set(xlim=AML_LIMITS, ylim=AML_LIMITS, title='Similarities and Differences',
+        ax.set(xlim=AML_LIMITS, ylim=AML_LIMITS, title=title,
                xlabel='CD45-ECD-6', ylabel='CD34-PC5')
-        ax.title.set_fontsize(16)
+        ax.title.set_fontsize(13)
         ax.xaxis.label.set_fontsize(14)
         ax.yaxis.label.set_fontsize(14)
         return
@@ -117,10 +124,17 @@ def draw_difference(ax, first, second, direction, dataset):
         ax.axhline(y, color='gray', linewidth=0.5, alpha=0.7, zorder=3)
 
     ax.tick_params(which='minor', bottom=False, left=False)
-    ax.set(title='Similarities and Differences', xlabel='X Grid Cells', ylabel='Y Grid Cells')
-    ax.title.set_fontsize(16)
+    ax.set(title=title, xlabel='X Grid Cells', ylabel='Y Grid Cells')
+    ax.title.set_fontsize(13)
     ax.xaxis.label.set_fontsize(14)
     ax.yaxis.label.set_fontsize(14)
+
+
+def sample_label(name):
+    """Format sample names for display without changing CSV identifiers."""
+    if name.startswith('aml-'):
+        return 'AML-' + name[4:]
+    return name.replace('_', ' ').capitalize()
 
 
 def main():
@@ -133,21 +147,27 @@ def main():
         data = {name: load_data(name, dataset) for name in {n for pair in pairs for n in pair}}
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
-    fig, axes = plt.subplots(1, 3, figsize=(3 * GRAPH_WIDTH, GRAPH_HEIGHT + 1), dpi=80)
-    fig.subplots_adjust(left=0.06, right=0.97, top=0.88, bottom=0.24,
-                        wspace=0.28)
+    # Narrow the canvas while keeping panel height (and AML grid resolution) unchanged.
+    fig, axes = plt.subplots(2, 2, figsize=(10.2, 2 * GRAPH_HEIGHT), dpi=80)
+    fig.subplots_adjust(left=0.11, right=0.97, top=0.915, bottom=0.175,
+                        wspace=0.25, hspace=0.36)
     fig.suptitle('Scatter plot differencing using ShapeGrid', fontsize=20, y=0.98)
     if dataset == 'aml':
-        fig.suptitle('FlowCAP-II AML — ShapeGrid differencing', fontsize=20, y=0.98)
+        fig.suptitle('ShapeGrid differencing using FlowCAP-II AML dataset', fontsize=20, y=0.98)
     score_text = fig.text(0.5, 0.105, '', ha='center', fontsize=14)
-    fig.legend(handles=[Patch(facecolor=color, alpha=alpha, label=label)
-                        for _, color, alpha, label in shapegrid.GRID_COLORS] +
+    fig.legend(handles=[Patch(facecolor=color, alpha=alpha,
+                              label='Empty space' if category == 'outer' else label)
+                        for category, color, alpha, label in shapegrid.GRID_COLORS
+                        if category != 'inner'] +
                [Patch(facecolor=shapegrid.DIFFERENCE_COLOR[0],
                       alpha=shapegrid.DIFFERENCE_COLOR[1], label="Differences")],
                loc='lower center', bbox_to_anchor=(0.5, 0.050),
-               ncol=6, fontsize=12, frameon=False)
+               ncol=5, fontsize=11, columnspacing=1.3, handlelength=1.5, frameon=False)
     prev_button = Button(fig.add_axes([0.27, 0.008, 0.15, 0.035]), 'Previous')
     next_button = Button(fig.add_axes([0.58, 0.008, 0.15, 0.035]), 'Next')
+    # Matplotlib holds weak references to widget callbacks. Keep both buttons
+    # alive for the figure's lifetime even when show() returns immediately.
+    fig._shapegrid_buttons = (prev_button, next_button)
     counter = fig.text(0.5, 0.025, '', ha='center', va='center')
     index = 0
 
@@ -156,11 +176,11 @@ def main():
         first, second = data[first_name], data[second_name]
         x_limits = AML_LIMITS if dataset == 'aml' else common_limits(first, second, X_COL)
         y_limits = AML_LIMITS if dataset == 'aml' else common_limits(first, second, Y_COL)
-        draw_scatter(axes[0], first, f'Reference: {first_name.replace("_", " ")}', x_limits, y_limits, dataset)
-        draw_scatter(axes[1], second, f'Comparison: {second_name.replace("_", " ")}', x_limits, y_limits, dataset)
+        draw_scatter(axes[0, 0], first, f'(a) Reference ({sample_label(first_name)})', x_limits, y_limits, dataset)
+        draw_scatter(axes[0, 1], second, f'(b) Comparison ({sample_label(second_name)})', x_limits, y_limits, dataset)
         fig.canvas.draw()
         if dataset == 'aml':
-            nx, ny = shapegrid.grid_dimensions(axes[0], AML_MARKER_SIZE, GRID_SIZE_FACTOR)
+            nx, ny = shapegrid.grid_dimensions(axes[0, 0], AML_MARKER_SIZE, GRID_SIZE_FACTOR)
         else:
             # Preserve the original synthetic demo's nominal-size grid resolution.
             cell_width = GRID_SIZE_FACTOR * MARKER_DIAMETER
@@ -171,7 +191,8 @@ def main():
             nx, ny, x_limits, y_limits)) for frame in (first, second)]
         scores = shapegrid.compare_shape_grids(*grids, tolerance=SCAN_TOLERANCE)
         direction = scores['direction']
-        draw_difference(axes[2], *grids, direction, dataset)
+        draw_difference(axes[1, 0], *grids, direction, dataset)
+        draw_difference(axes[1, 1], *grids, direction, dataset, density_aware=True)
         score_text.set_text('    '.join(
             rf'$S_{{{key}}}$: {scores[key]:.2f}%'
             for key in ('global', 'local', 'density')))

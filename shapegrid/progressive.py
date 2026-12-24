@@ -18,6 +18,7 @@ from pathlib import Path
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
+from matplotlib.ticker import AutoLocator, MaxNLocator
 import numpy as np
 import pandas as pd
 
@@ -186,6 +187,16 @@ def draw_points(ax, x, y, marker_size):
     ax.scatter(x, y, s=marker_size, marker="o", color="#e8751a", linewidths=0)
 
 
+class SimilarityLocator(AutoLocator):
+    """Keep the original automatic ticks whenever they are already whole numbers."""
+
+    def tick_values(self, vmin, vmax):
+        ticks = super().tick_values(vmin, vmax)
+        if np.allclose(ticks, np.rint(ticks), rtol=0, atol=1e-9):
+            return ticks
+        return MaxNLocator(nbins=6, integer=True).tick_values(vmin, vmax)
+
+
 def create_figure(dataset):
     fig, axes = plt.subplots(3, 2, figsize=(12, 12))
     fig.subplots_adjust(
@@ -217,6 +228,7 @@ def create_figure(dataset):
         ylabel="Step similarity (%)",
         title="ShapeGrid similarity",
     )
+    similarity_ax.yaxis.set_major_locator(SimilarityLocator())
     for ax in axes[2]:
         ax.set(xlim=(0, total_rows_millions), xlabel="Cumulative rows loaded (million rows)")
         ax.grid(True, alpha=0.3)
@@ -237,7 +249,7 @@ def render_shape_grid(ax, grid, direction, origin, title):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dataset", nargs="?", choices=DATASETS, default="ny-taxi-randomized")
+    parser.add_argument("dataset", nargs="?", choices=DATASETS, default="gaia")
     parser.add_argument("--batch-size", type=int,
                         help="Override both initial and subsequent batch sizes")
     args = parser.parse_args()
@@ -292,6 +304,10 @@ def main():
             ax.autoscale_view(scalex=False, scaley=True)
             if totals[-1] > ax.get_xlim()[1]:
                 ax.set_xlim(0, totals[-1])
+        # Only widen the default view if it cannot display two whole-number ticks.
+        low, high = similarity_ax.get_ylim()
+        if np.floor(high) <= np.ceil(low):
+            similarity_ax.set_ylim(np.floor(low), np.ceil(high), auto=True)
         previous_ax.set_title(f"Previous: {previous_total:,} {dataset['items']}")
         current_ax.set_title(f"Current: {current_total:,} {dataset['items']}")
         render_shape_grid(previous_grid_ax, previous_grid, scores["direction"],

@@ -139,11 +139,16 @@ expected to remain high, while the visual change rate is expected to decrease.
 
 ## Scatterplot Differencing Demo: Synthetic Datasets
 
-The application displays two scatterplots and a combined ShapeGrid highlighting their
-visual similarities and differences, along with their similarity scores. Cells occupied
-in only one of the two scatterplots are colored red. All other cells retain the
-classification colors of the reference ShapeGrid. This allows users to visually locate
-differences between scatterplots rather than relying solely on numerical similarity scores.
+The application displays two scatterplots and two ShapeGrid views highlighting their
+visual similarities and differences, along with their similarity scores. The occupancy-based
+view (bottom left) highlights in red every grid cell that contains points in only one
+scatterplot. The density-aware view (bottom right) highlights substantial density
+differences in red. These occur when a grid cell is empty in one scatterplot and has
+medium or high density in the other, or when it has low density in one and high density
+in the other. In both views, the remaining cells show the reference scatterplot's
+density in shades of blue, with empty cells shown in gray. This allows users to
+visually locate differences between scatterplots rather than relying solely on numerical
+similarity scores.
 
 ![Scatterplot Differencing Demo](docs/differencing-synthetic.png)
 
@@ -156,12 +161,13 @@ between individual samples and quantitative comparison across hundreds of sample
 
 ### Visual Differencing
 
-ShapeGrid highlights regions occupied in one scatterplot but not the other in red,
-helping researchers identify where cell distributions differ. The similarity scores
-quantify differences in overall structure, local structure, and density. The interactive
-demonstration includes six pairs of scatterplots: two comparing healthy subjects with
-each other, two comparing healthy subjects with AML subjects, and two comparing AML
-subjects with each other.
+ShapeGrid highlights differences in grid cell occupancy (bottom left) and substantial
+differences in point density (bottom right). Both views highlight a dense cluster in the
+upper half of the AML scatterplot that is largely absent from the healthy scatterplot. The
+similarity scores quantify differences in overall structure, local structure, and density.
+The interactive demonstration includes six pairs of scatterplots: two comparing healthy
+subjects with each other, two comparing healthy subjects with AML subjects, and two comparing
+AML subjects with each other.
 
 ![AML Scatterplot Differencing Demo](docs/differencing-aml.png)
 

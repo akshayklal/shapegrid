@@ -348,27 +348,41 @@ def shape_grid_image(grid, direction):
     return image.transpose(1, 0, 2)
 
 
-def shape_grid_difference_mask(first, second, direction):
-    """Return a Boolean (num_x, num_y) mask of structural mismatches.
+def shape_grid_difference_mask(first, second, direction, density_aware=False):
+    """Return a Boolean (num_x, num_y) mask of differences.
 
-    Grids must share axis limits, cell boundaries and dimensions. Occupied
-    cells match regardless of density, consistently with S_global. Use the
-    direction returned by compare_shape_grids for the same comparison.
+    Use aligned grids and the scan direction from compare_shape_grids.
+    By default, highlight cells occupied in exactly one grid.
+    With density_aware=True, highlight only empty vs. medium/high
+    and low vs. high, in either order, using each grid's density classes.
     """
     if direction not in ("vertical", "horizontal"):
         raise ValueError("direction must be 'vertical' or 'horizontal'")
     if first["occupied"].shape != second["occupied"].shape:
         raise ValueError("ShapeGrids must have identical dimensions")
-    return first["occupied"] ^ second["occupied"]
+    differences = first["occupied"] ^ second["occupied"]
+    if density_aware:
+        differences &= ~(first["low"] | second["low"])
+        differences |= (first["low"] & second["high"]) | (first["high"] & second["low"])
+    return differences
 
-def shape_grid_difference_image(first, second, direction):
+
+def shape_grid_difference_image(first, second, direction, density_aware=False):
     """Return an RGB (num_y, num_x, 3) image of similarities and differences.
 
-    Matching cells retain reference colors, including reference density.
-    Structural mismatches are red, composited over white as in the poster.
+    Red marks occupancy differences by default or substantial density
+    differences with density_aware=True. Unmarked cells show reference
+    density in blue or empty space in gray, regardless of scan direction.
+    Neither mode changes similarity scores.
     """
-    differences = shape_grid_difference_mask(first, second, direction)
-    image = shape_grid_image(first, direction)
+    differences = shape_grid_difference_mask(
+        first, second, direction, density_aware=density_aware
+    )
+    # Use the outer-space color for all empty cells in this view only.
+    reference = first.copy()
+    reference[f"{direction}_inner"] = np.zeros_like(first["occupied"])
+    reference[f"{direction}_outer"] = ~first["occupied"]
+    image = shape_grid_image(reference, direction)
     color, alpha = DIFFERENCE_COLOR
     image[differences.T] = alpha * np.asarray(to_rgb(color)) + (1 - alpha)
     return image
