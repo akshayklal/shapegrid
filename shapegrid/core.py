@@ -190,26 +190,29 @@ def compare_shape_grids(first, second, tolerance=0.0, scan_mode="adaptive"):
     occupied_2 = second["occupied"]
 
     total = occupied_1.size
+
+    O1 = np.count_nonzero(occupied_1)
+    O2 = np.count_nonzero(occupied_2)
+
     M_occupied = np.count_nonzero(occupied_1 & occupied_2)
     M_inner = np.count_nonzero(inner_1 & inner_2)
     M_outer = np.count_nonzero(outer_1 & outer_2)
+
     global_matches = M_occupied + M_inner + M_outer
-
-    local_total = np.count_nonzero(occupied_1) + np.count_nonzero(inner_1)
+    local_total = O1 + np.count_nonzero(inner_1)
     density_matches = sum(
-        np.count_nonzero(first[level] & second[level]) for level in ("low", "mid", "high")
+        np.count_nonzero(first[level] & second[level])
+        for level in ("low", "mid", "high")
     )
-    density_total = np.count_nonzero(occupied_1)
 
-    # Original global similarity
     s_global = 100 * global_matches / total if total else 0
+    occupancy_ratio = min(O1, O2) / max(O1, O2) if max(O1, O2) else 1.0
 
     return {
         "global": s_global,
-        "local": 100 * (
-            np.count_nonzero(occupied_1 & occupied_2) + np.count_nonzero(inner_1 & inner_2)
-        ) / local_total if local_total else 0,
-        "density": 100 * density_matches / density_total if density_total else 0,
+        "local": 100 * (M_occupied + M_inner) / local_total if local_total else 0,
+        "density": 100 * density_matches / O1 if O1 else 0,
+        "extent": s_global * occupancy_ratio,
         "direction": direction,
     }
 

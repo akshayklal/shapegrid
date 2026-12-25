@@ -3,6 +3,7 @@
 
 Run: python -m shapegrid.progressive [dataset] [--batch-size N]
 Missing datasets are downloaded automatically into data/progressive/.
+Similarity scores are saved to progressive-<dataset-name>.md in the working directory.
 """
 
 import argparse
@@ -221,7 +222,7 @@ def create_figure(dataset):
     rate_ax, similarity_ax = axes[2]
     rate_ax.set(
         ylabel="Visual change rate (percentage points / million rows)",
-        title=r"Visual change rate: $v = (100 - S_{global}) / \Delta N$",
+        title=r"Visual change rate: $v = (100 - S) / \Delta N$",
     )
     rate_ax.axhline(0, color="gray", linewidth=1, alpha=0.7)
     similarity_ax.set(
@@ -282,7 +283,13 @@ def main():
 
     rate_line, = rate_ax.plot([], [], color="tab:red", marker="o", markersize=4)
     similarity_line, = similarity_ax.plot([], [], marker="o", markersize=4)
+    extent_rate_line, = rate_ax.plot([], [], color="tab:orange", marker="o", markersize=4)
+    extent_line, = similarity_ax.plot([], [], color="tab:orange", marker="o", markersize=4)
     totals, rates, similarities = [], [], []
+    extent_rates, extents = [], []
+    output_path = Path(f"progressive-{args.dataset}.md")
+    output_path.write_text("| Rows loaded | S_global (%) | S_extent (%) |\n"
+                           "|---:|---:|---:|\n", encoding="utf-8")
     origin = "upper" if dataset.get("invert_y") else "lower"
 
     def update_display():
@@ -291,12 +298,21 @@ def main():
         scores = shapegrid.compare_shape_grids(previous_grid, current_grid,
                                                tolerance=SCAN_TOLERANCE)
         rate = (100 - scores["global"]) / ((current_total - previous_total) / 1_000_000)
+        extent_rate = (100 - scores["extent"]) / ((current_total - previous_total) / 1_000_000)
         totals.append(current_total / 1_000_000)
         rates.append(rate)
         similarities.append(scores["global"])
+        extent_rates.append(extent_rate)
+        extents.append(scores["extent"])
+        with output_path.open("a", encoding="utf-8") as output:
+            output.write(f"| {current_total} | {scores['global']} | {scores['extent']} |\n")
         rate_line.set_data(totals, rates)
+        extent_rate_line.set_data(totals, extent_rates)
+        extent_line.set_data(totals, extents)
         similarity_line.set_data(totals, similarities)
-        rate_line.set_label(f"Change rate: {rate:.3f}")
+        rate_line.set_label(f"Global change rate: {rate:.3f}")
+        extent_rate_line.set_label(f"Extent change rate: {extent_rate:.3f}")
+        extent_line.set_label(f"S_extent: {scores['extent']:.2f}%")
         similarity_line.set_label(f"S_global: {scores['global']:.2f}%")
         for ax in (rate_ax, similarity_ax):
             ax.legend(loc="best")
