@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "shapegrid"
-version = "0.1.0"
+version = "0.2.0"
 description = "A color-encoded grid for quantifying scatterplot similarity aligned with human perception"
 readme = "README.md"
 requires-python = ">=3.10"
