@@ -136,7 +136,11 @@ def compare_shape_grids(first, second, tolerance=0.0, scan_mode="adaptive"):
 
     Default tolerance=0.0 disables the original 30% near-tie preference for
     the ablation. Pass tolerance=0.3 to restore the original selection rule.
-    Similarity scores themselves are unchanged.
+    The original four scores are unchanged. Two additional global scores
+    use the same total-cell denominator:
+      global_strict: exact structural and density classification.
+      global_relaxed: exact or adjacent classification in the ordered
+          sequence inner, low, mid, high. Outer cells match only outer.
     """
     valid_modes = (
         "vertical", "horizontal", "adaptive",
@@ -200,10 +204,25 @@ def compare_shape_grids(first, second, tolerance=0.0, scan_mode="adaptive"):
 
     global_matches = M_occupied + M_inner + M_outer
     local_total = O1 + np.count_nonzero(inner_1)
+    density_levels = ("low", "mid", "high")
     density_matches = sum(
         np.count_nonzero(first[level] & second[level])
-        for level in ("low", "mid", "high")
+        for level in density_levels
     )
+
+    # Strict: all classifications must match exactly.
+    strict_matches = M_inner + M_outer + density_matches
+
+    # Relaxed: additionally match adjacent classifications at the same
+    # grid position. Outer cells are excluded from the adjacency sequence.
+    first_levels = (inner_1,) + tuple(first[level] for level in density_levels)
+    second_levels = (inner_2,) + tuple(second[level] for level in density_levels)
+    relaxed_matches = strict_matches
+    for i in range(len(first_levels) - 1):
+        relaxed_matches += np.count_nonzero(
+            (first_levels[i] & second_levels[i + 1])
+            | (first_levels[i + 1] & second_levels[i])
+        )
 
     s_global = 100 * global_matches / total if total else 0
     occupancy_ratio = min(O1, O2) / max(O1, O2) if max(O1, O2) else 1.0
@@ -214,6 +233,8 @@ def compare_shape_grids(first, second, tolerance=0.0, scan_mode="adaptive"):
         "density": 100 * density_matches / O1 if O1 else 0,
         "extent": s_global * occupancy_ratio,
         "direction": direction,
+        "global_strict": 100 * strict_matches / total if total else 0,
+        "global_relaxed": 100 * relaxed_matches / total if total else 0,
     }
 
 
